@@ -53,9 +53,11 @@ jobs:
             installer-output/SHA256SUMS.txt
           if-no-files-found: error
       - name: Publish GitHub Release for in-app updater
-        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v4.6
+          target_commitish: ${{ github.sha }}
+          make_latest: true
           files: |
             installer-output/Snapshot-Crawl-V4.6-Setup.exe
             installer-output/SHA256SUMS.txt
