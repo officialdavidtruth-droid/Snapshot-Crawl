@@ -18,7 +18,7 @@ from playwright.async_api import async_playwright
 from lead_finder import open_lead_finder
 
 APP_NAME = "Snapshot Crawl"
-VERSION = "4.6"
+VERSION = "4.7"
 GITHUB_REPO = "officialdavidtruth-droid/Snapshot-Crawl"
 
 def configure_bundled_browser():
@@ -124,6 +124,13 @@ class SnapshotCrawlApp:
         ttk.Checkbutton(op, text="Explore safe tabs, accordions and menu toggles", variable=self.interactive_var).grid(row=3, column=0, columnspan=2, sticky="w", pady=4)
         ttk.Checkbutton(op, text="Scroll pages to load lazy content", variable=self.scroll_var).grid(row=3, column=2, sticky="w", pady=4)
 
+        # Packed before the expanding scan log so the buttons are never pushed off a short window.
+        controls = tk.Frame(content, bg=self.colors["bg"]); controls.pack(side="bottom", fill="x", pady=(14, 0))
+        ttk.Button(controls, text="Open output folder", style="Secondary.TButton", command=self.open_output_folder).pack(side="left")
+        self.start_btn = ttk.Button(controls, text="Start website scan  →", style="Accent.TButton", command=self.start); self.start_btn.pack(side="right")
+        self.continue_btn = ttk.Button(controls, text="Continue after sign-in", style="Secondary.TButton", command=self.continue_login, state="disabled"); self.continue_btn.pack(side="right", padx=8)
+        self.stop_btn = ttk.Button(controls, text="Stop scan", style="Secondary.TButton", command=self.stop, state="disabled"); self.stop_btn.pack(side="right", padx=8)
+
         status_card = tk.Frame(content, bg=self.colors["card"], highlightbackground=self.colors["line"], highlightthickness=1); status_card.pack(fill="both", expand=True)
         sp = tk.Frame(status_card, bg=self.colors["card"]); sp.pack(fill="both", expand=True, padx=20, pady=16)
         sr = tk.Frame(sp, bg=self.colors["card"]); sr.pack(fill="x")
@@ -133,11 +140,6 @@ class SnapshotCrawlApp:
         self.progress = ttk.Progressbar(sp, mode="determinate"); self.progress.pack(fill="x", pady=(12, 10))
         self.log = tk.Text(sp, height=8, wrap="word", state="disabled", font=("Cascadia Code", 9), bg="#F8FAFD", fg="#34435A", relief="flat", padx=12, pady=10)
         self.log.pack(fill="both", expand=True)
-        controls = tk.Frame(content, bg=self.colors["bg"]); controls.pack(fill="x", pady=(14, 0))
-        ttk.Button(controls, text="Open output folder", style="Secondary.TButton", command=self.open_output_folder).pack(side="left")
-        self.start_btn = ttk.Button(controls, text="Start website scan  →", style="Accent.TButton", command=self.start); self.start_btn.pack(side="right")
-        self.continue_btn = ttk.Button(controls, text="Continue after sign-in", style="Secondary.TButton", command=self.continue_login, state="disabled"); self.continue_btn.pack(side="right", padx=8)
-        self.stop_btn = ttk.Button(controls, text="Stop scan", style="Secondary.TButton", command=self.stop, state="disabled"); self.stop_btn.pack(side="right", padx=8)
         root.after(150, self.poll_events)
 
 

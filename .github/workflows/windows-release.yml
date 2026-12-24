@@ -1,4 +1,4 @@
-name: Build Snapshot Crawl V4.6 for Windows
+name: Build Snapshot Crawl V4.7 for Windows
 on:
   workflow_dispatch:
   push:
@@ -42,23 +42,23 @@ jobs:
       - name: Generate installer checksum
         shell: pwsh
         run: |
-          $hash = (Get-FileHash "installer-output\Snapshot-Crawl-V4.6-Setup.exe" -Algorithm SHA256).Hash.ToLower()
-          "sha256:$hash  Snapshot-Crawl-V4.6-Setup.exe" | Out-File -Encoding ascii "installer-output\SHA256SUMS.txt"
-      - name: Upload V4.6 artifact
+          $hash = (Get-FileHash "installer-output\Snapshot-Crawl-V4.7-Setup.exe" -Algorithm SHA256).Hash.ToLower()
+          "sha256:$hash  Snapshot-Crawl-V4.7-Setup.exe" | Out-File -Encoding ascii "installer-output\SHA256SUMS.txt"
+      - name: Upload V4.7 artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Snapshot-Crawl-Windows-V4.6
+          name: Snapshot-Crawl-Windows-V4.7
           path: |
-            installer-output/Snapshot-Crawl-V4.6-Setup.exe
+            installer-output/Snapshot-Crawl-V4.7-Setup.exe
             installer-output/SHA256SUMS.txt
           if-no-files-found: error
       - name: Publish GitHub Release for in-app updater
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v4.6
+          tag_name: v4.7
           target_commitish: ${{ github.sha }}
           make_latest: true
           files: |
-            installer-output/Snapshot-Crawl-V4.6-Setup.exe
+            installer-output/Snapshot-Crawl-V4.7-Setup.exe
             installer-output/SHA256SUMS.txt
           generate_release_notes: true
