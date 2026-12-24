@@ -15,6 +15,19 @@ def _latest_release(repo):
 def _version_tuple(value):
     return tuple(int(x) for x in value.lstrip("vV").split(".")[:3])
 
+def check_in_background(root, current_version, repo):
+    """Quietly check at startup; open the update window only if a newer installer exists."""
+    def worker():
+        try:
+            release = _latest_release(repo)
+            tag = release.get("tag_name", "")
+            has_installer = any(a.get("name", "").lower().endswith("setup.exe") for a in release.get("assets", []))
+            if tag and has_installer and _version_tuple(tag) > _version_tuple(current_version):
+                root.after(0, lambda: check_for_updates(root, current_version, repo))
+        except Exception:
+            pass  # stay silent; the manual button reports problems
+    threading.Thread(target=worker, daemon=True).start()
+
 def check_for_updates(root, current_version, repo):
     win = tk.Toplevel(root); win.title("Snapshot Crawl Updates"); win.geometry("440x190"); win.resizable(False, False); win.transient(root); win.grab_set()
     tk.Label(win, text="Checking for updates…", font=("Segoe UI", 12, "bold")).pack(anchor="w", padx=22, pady=(22, 8))

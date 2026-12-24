@@ -577,5 +577,10 @@ class SnapshotCrawlApp:
 if __name__ == "__main__":
     configure_bundled_browser()
     root = tk.Tk()
-    SnapshotCrawlApp(root)
+    app = SnapshotCrawlApp(root)
+    try:
+        from updater import check_in_background
+        root.after(3000, lambda: check_in_background(root, VERSION, GITHUB_REPO))
+    except Exception:
+        pass
     root.mainloop()
