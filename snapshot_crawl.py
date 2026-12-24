@@ -335,7 +335,7 @@ class SnapshotCrawlApp:
         state_total = 0
 
         async with async_playwright() as playwright:
-            browser = await playwright.chromium.launch(headless=not manual_login)
+            browser = await self.launch_browser(playwright, headless=not manual_login)
             context = await browser.new_context()
             page = await context.new_page()
 
@@ -438,12 +438,37 @@ class SnapshotCrawlApp:
         self.events.put(("log", f"Results folder: {job_dir}"))
         self.events.put(("log", "A CSV capture manifest and JSON summary are in the reports folder."))
 
+    async def launch_browser(self, playwright, headless):
+        """Launch the bundled Chromium; fall back to an installed Edge/Chrome if it is missing or broken."""
+        errors = []
+        for channel in (None, "msedge", "chrome"):
+            try:
+                kwargs = {"headless": headless}
+                if channel:
+                    kwargs["channel"] = channel
+                    self.events.put(("log", f"Bundled browser unavailable, trying installed {channel}…"))
+                return await playwright.chromium.launch(**kwargs)
+            except Exception as exc:
+                errors.append(f"{channel or 'bundled Chromium'}: {str(exc).splitlines()[0]}")
+        raise RuntimeError("Could not start a browser, so no screenshots can be taken.\n" + "\n".join(errors))
+
     async def capture_all_devices(self, page, devices, job_dir, basename):
+        saved = 0
         for device, viewport in devices.items():
-            await page.set_viewport_size(viewport)
-            await page.wait_for_timeout(250)
             path = job_dir / device / f"{basename}.png"
-            await page.screenshot(path=str(path), full_page=True, animations="disabled", timeout=60000)
+            try:
+                await page.set_viewport_size(viewport)
+                await page.wait_for_timeout(250)
+                try:
+                    await page.screenshot(path=str(path), full_page=True, animations="disabled", timeout=60000)
+                except Exception as exc:
+                    # Very tall pages or heavy animations can break full-page capture; retry with the visible area.
+                    self.events.put(("log", f"  Full-page {device} screenshot failed ({str(exc).splitlines()[0]}); capturing visible area instead."))
+                    await page.screenshot(path=str(path), full_page=False, timeout=30000)
+                saved += 1
+            except Exception as exc:
+                self.events.put(("log", f"  Could not capture {device} screenshot: {str(exc).splitlines()[0]}"))
+        return saved
 
     async def scroll_to_load(self, page):
         await page.evaluate("""async () => {
